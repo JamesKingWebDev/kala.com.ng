@@ -12,7 +12,7 @@ import { NavProvider, Link, useNav } from "./nav";
 import { ImageWithFallback } from "./components/figma/ImageWithFallback";
 import brandImage from "@/imports/WhatsApp_Image_2026-07-24_at_9.54.55_PM.jpeg";
 import {
-  adminApi, agentOperationsApi, locationApi, orderApi, OrderInput,
+  adminApi, agentApi, agentOperationsApi, locationApi, orderApi,
   serviceApi, ServiceRecord,
 } from "../utils/api";
 
@@ -2691,7 +2691,253 @@ const handlePasswordUpdate = async (e: FormEvent) => {
 
 function SimplePage({ type }: { type: "services" | "agent" }) {
   const services = useServices();
-  return <div className="min-h-screen bg-background"><Navbar/><main className="mx-auto max-w-[1180px] px-5 py-16"><SectionTitle eyebrow={type==="services"?"KALA services":"Agent onboarding"} title={type==="services"?"What can we take off your list?":"Earn by helping people."} body={type==="services"?"Choose a service and tell us exactly what you need. KALA handles assignment and support.":"Register your capabilities and availability. KALA reviews every application before assigning orders."}/>{type==="services"?<div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{services.map(s=><Link key={s.id} to={`/book?service=${s.id}`} className="rounded-[28px] border border-border bg-white p-7 hover:shadow-lg"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-accent"><ServiceIcon service={s}/></span><h2 className="mt-7 font-display text-2xl">{s.name}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{s.description}</p><span className="mt-6 flex items-center gap-2 text-sm font-bold text-primary">Book this service <ArrowRight className="h-4 w-4"/></span></Link>)}</div>:<div className="mt-12 grid gap-8 rounded-[32px] bg-white p-7 shadow-sm lg:grid-cols-[1fr_360px]"><div className="grid gap-5 sm:grid-cols-2"><label className="text-sm font-semibold">Full name<input className={fieldStyle}/></label><label className="text-sm font-semibold">Email<input type="email" className={fieldStyle}/></label><label className="text-sm font-semibold">Phone / WhatsApp<input className={fieldStyle}/></label><label className="text-sm font-semibold">NIN<input className={fieldStyle}/><small className="mt-2 block text-muted-foreground">Stored privately and checked server-side.</small></label><label className="text-sm font-semibold sm:col-span-2">Services you can provide<select className={fieldStyle}>{services.map(s=><option key={s.id}>{s.name}</option>)}</select></label><button className="rounded-2xl bg-primary py-4 font-bold text-white sm:col-span-2">Submit application</button></div><div className="rounded-[24px] bg-primary p-6 text-white"><ShieldCheck className="text-accent"/><h3 className="mt-6 font-display text-2xl">A professional network</h3><p className="mt-3 text-sm leading-6 text-white/55">Assignments are based on verification, service capability, availability, location and performance. Agents never pay for public visibility.</p></div></div>}</main></div>;
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [nin, setNin] = useState("");
+  const [selectedService, setSelectedService] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+
+  const handleApplicationSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (submitting) return;
+
+    if (!fullName.trim() || !email.trim() || !phone.trim() ||
+        !nin.trim() || !selectedService) {
+      setError("Please complete all the required fields.");
+      return;
+    }
+
+    if (!/^\d{11}$/.test(nin.trim())) {
+      setError("Please enter a valid 11-digit NIN.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const result = await agentApi.saveProfile({
+        owner_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        whatsapp_number: phone.trim(),
+        nin: nin.trim(),
+        services: [selectedService],
+      });
+
+      if (!result?.agent) {
+        throw new Error("The application could not be saved. Please try again.");
+      }
+
+      setSuccess(
+        "Your application has been submitted successfully! KALA will review your details."
+      );
+
+      setFullName("");
+      setEmail("");
+      setPhone("");
+      setNin("");
+      setSelectedService("");
+
+    } catch (err: any) {
+      console.error("Agent application submission failed:", err);
+
+      setError(
+        err?.message || "Unable to submit your application. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <main className="mx-auto max-w-[1180px] px-5 py-16">
+
+        <SectionTitle
+          eyebrow={type === "services" ? "KALA services" : "Agent onboarding"}
+          title={
+            type === "services"
+              ? "What can we take off your list?"
+              : "Earn by helping people."
+          }
+          body={
+            type === "services"
+              ? "Choose a service and tell us exactly what you need. KALA handles assignment and support."
+              : "Register your capabilities and availability. KALA reviews every application before assigning orders."
+          }
+        />
+
+        {type === "services" ? (
+          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {services.map((s) => (
+              <Link
+                key={s.id}
+                to={`/book?service=${s.id}`}
+                className="rounded-[28px] border border-border bg-white p-7 hover:shadow-lg"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-accent">
+                  <ServiceIcon service={s} />
+                </span>
+
+                <h2 className="mt-7 font-display text-2xl">
+                  {s.name}
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  {s.description}
+                </p>
+
+                <span className="mt-6 flex items-center gap-2 text-sm font-bold text-primary">
+                  Book this service
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-12 grid gap-8 rounded-[32px] bg-white p-7 shadow-sm lg:grid-cols-[1fr_360px]">
+
+            <form
+              onSubmit={handleApplicationSubmit}
+              className="grid gap-5 sm:grid-cols-2"
+            >
+
+              <label className="text-sm font-semibold">
+                Full name
+                <input
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className={fieldStyle}
+                />
+              </label>
+
+              <label className="text-sm font-semibold">
+                Email
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  className={fieldStyle}
+                />
+              </label>
+
+              <label className="text-sm font-semibold">
+                Phone / WhatsApp
+                <input
+                  required
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g. 08012345678"
+                  className={fieldStyle}
+                />
+              </label>
+
+              <label className="text-sm font-semibold">
+                NIN
+                <input
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={11}
+                  value={nin}
+                  onChange={(e) =>
+                    setNin(e.target.value.replace(/\D/g, "").slice(0, 11))
+                  }
+                  placeholder="Enter your 11-digit NIN"
+                  className={fieldStyle}
+                />
+                <small className="mt-2 block text-muted-foreground">
+                  Stored privately and checked server-side.
+                </small>
+              </label>
+
+              <label className="text-sm font-semibold sm:col-span-2">
+                Services you can provide
+
+                <select
+                  required
+                  value={selectedService}
+                  onChange={(e) => setSelectedService(e.target.value)}
+                  className={fieldStyle}
+                >
+                  <option value="">Select a service</option>
+
+                  {services.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {error && (
+                <div className="sm:col-span-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+
+              {success && (
+                <div className="sm:col-span-2 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    {success}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-2xl bg-primary py-4 font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
+              >
+                {submitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Submitting application...
+                  </span>
+                ) : (
+                  "Submit application"
+                )}
+              </button>
+
+            </form>
+
+            <div className="rounded-[24px] bg-primary p-6 text-white">
+              <ShieldCheck className="text-accent" />
+
+              <h3 className="mt-6 font-display text-2xl">
+                A professional network
+              </h3>
+
+              <p className="mt-3 text-sm leading-6 text-white/55">
+                Assignments are based on verification, service capability,
+                availability, location and performance. Agents never pay
+                for public visibility.
+              </p>
+            </div>
+
+          </div>
+        )}
+
+      </main>
+    </div>
+  );
 }
 
 function Pages() {

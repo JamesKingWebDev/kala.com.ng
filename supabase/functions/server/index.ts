@@ -250,11 +250,32 @@ app.post("/make-server-73b64ebc/agents/profile", async (c) => {
   try {
     const profileData = await c.req.json();
 
+    // Map frontend whatsapp_number to the actual database column
+if (profileData.whatsapp_number !== undefined) {
+  profileData.whatsapp = profileData.whatsapp_number;
+  delete profileData.whatsapp_number;
+}
+
     if (!profileData.email) {
       return c.json({ error: "Email is required" }, 400);
     }
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+
+    console.log("========== KALA AGENT PROFILE DIAGNOSTIC ==========");
+    console.log(
+      "Supabase project host:",
+      supabaseUrl ? new URL(supabaseUrl).host : "SUPABASE_URL IS MISSING"
+    );
+    console.log("Diagnostic marker: KALA_AGENT_PROFILE_CHECK_01");
+
     const supabase = getSupabaseClient(true);
+
+    console.log("KALA PROFILE PROJECT CHECK:", {
+  supabaseUrl: Deno.env.get("SUPABASE_URL"),
+  serviceRoleKeyExists: !!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  anonKeyExists: !!Deno.env.get("SUPABASE_ANON_KEY"),
+});
 
     // Check if profile exists
     const { data: existingAgent } = await supabase
