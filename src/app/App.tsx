@@ -6,7 +6,7 @@ import {
   ChevronRight, CircleDollarSign, Clock3, FileText, Headphones, Home,
   Image as ImageIcon, MapPin, Menu, MessageCircle, Package, Plus, Search,
   ShieldCheck, ShoppingBasket, Sparkles, Star, Store, BriefcaseBusiness, Truck,
-  Upload, UserRound, Users, X,
+  Upload, UserRound, Users, QrCode, X,
 } from "lucide-react";
 import { NavProvider, Link, useNav } from "./nav";
 import { ImageWithFallback } from "./components/figma/ImageWithFallback";
@@ -314,7 +314,10 @@ function HomePage() {
 </div>
 </section>
 
-        <section className="relative bg-[#F7F4EC] px-5 pb-28 pt-32 lg:px-8">
+          <section
+            id="booking"
+            className="relative scroll-mt-24 bg-[#F7F4EC] px-5 pb-28 pt-32 lg:px-8"
+          >
           <div className="mx-auto max-w-[1280px]">
 
             {/* Section heading */}
@@ -845,6 +848,17 @@ function Footer() {
               Book a Service
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
             </button>
+
+                  <a
+        href="/kala-booking-qr.png"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group mx-auto mt-3 inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-3 text-xs font-bold text-white transition hover:-translate-y-0.5 hover:border-accent hover:text-accent lg:mx-0"
+      >
+        <QrCode className="h-4 w-4" />
+        Scan to Book
+        <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+      </a>
           </div>
 
           {/* Navigate */}
